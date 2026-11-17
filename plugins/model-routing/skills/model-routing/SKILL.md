@@ -7,16 +7,20 @@ description: "Full reference for choosing Claude models and effort levels: Fable
 
 **Core rule:** each part of a task goes to the cheapest model + effort level that does it well — and only gets its own subagent when that actually helps.
 
+**Optimize tokens/cost, not wall-clock time.** Latency is free unless the user says speed matters. A cheaper model at higher effort usually beats a pricier model at lower effort, so climb effort on the cheap model first, then switch model. If speed does matter, prefer Sonnet over high-effort Haiku (Sonnet `medium` finishes an AA task in 4.0 min vs Haiku `xhigh`'s 9.8).
+
 Data as of **2026-11-16**. Sources: Anthropic docs (models, effort, pricing, "Optimizing for cost and intelligence", per-model prompting guides, system cards), Claude Code docs (model-config, sub-agents, costs), Artificial Analysis Intelligence Index **v5.0.1** (AA), tbench.ai (Terminal-Bench 4.1), Vals, Zapier AutomationBench, ARC Prize, Epoch, community reports. Numbers age in weeks; the rules in sections 1–4 age slower.
 
 ## 1. Decision table
 
 | Work | Model · effort | Escalate to | Why |
 |---|---|---|---|
-| Read, grep, explore code, extract, summarize, classify (≤100K input) | Haiku · `low`/`medium` | Sonnet · `medium` | 14/18 real Claude Code subagent definitions matched Opus on Haiku `low` at ~3% of the cost |
-| Mechanical edits (rename, format, boilerplate, scripted changes) | Haiku · `low` | Sonnet · `low` | Checkable output, no judgment |
-| Scoped bug or feature **with tests** | Haiku · `medium` or Sonnet · `medium` | Opus · `medium` | Tests catch misses; Haiku solved a scoped React bug at 1/33 of Opus's cost |
-| Normal coding, well specified | Sonnet · `medium`/`high` | Opus · `medium` | Sonnet `high` = AA 42 at $1.64/task, 144 tok/s |
+| Read, grep, explore code, extract, summarize (≤100K input) | Haiku · `low`/`medium` | Haiku · `high` | 14/18 real Claude Code subagent definitions matched Opus on Haiku `low` at ~3% of the cost; thinking more adds nothing here |
+| Mechanical edits (rename, format, boilerplate, scripted changes) | Haiku · `low` | Haiku · `medium` | Checkable output, no judgment |
+| Classification/extraction that needs judgment | Haiku · `high` | Haiku · `xhigh` → Sonnet · `high` | Haiku `high` (AA 30, $0.16) ≈ Sonnet `medium` (31, $0.78) at 1/5 the cost |
+| Scoped bug or feature **with tests** | Haiku · `high` | Haiku · `xhigh` → Sonnet · `high` → Opus · `medium` | Tests catch misses; Haiku solved a scoped React bug at 1/33 of Opus's cost |
+| Normal, well-specified code **with tests** | Haiku · `xhigh` | Sonnet · `high` → Opus · `medium` | Haiku `xhigh`: AA 35 at $0.25 vs Sonnet `medium` 31 at $0.78; FrontierCode-AA 29.9% vs Sonnet `high` 25.7%; Terminal-Bench 4.0 29.3% ≈ Sonnet `medium` 29.8% |
+| Normal code **without tests** (needs judgment) | Sonnet · `medium`/`high` | Opus · `medium` | No failure signal to catch Haiku's subtle misses |
 | Daily coding in Claude Code, multi-file, refactors | **Opus · `medium`** (Anthropic's recommended default) | Opus · `high` | Anthropic's internal test (predates 5.2): matched the previous Fable 5.1 on SWE-bench Pro at ~1/5 the cost per solved task |
 | Long agentic terminal / multi-step repo work | Opus · `high` | Opus · `xhigh` → Fable* · `high` | Terminal-Bench 4.1 max: Opus 65.8% = Fable 65.8% > Sonnet 63.9%; Opus spent 8.0B tokens vs Sonnet's 19.4B. Fable adds little here |
 | Hard bug, subtle logic, performance | Opus · `high` | Opus · `xhigh` → Fable* · `high` | Fable solved a cache-optimization case Opus burned $500 on |
@@ -70,6 +74,7 @@ What the data says:
 - **Opus `high` (52, $3.46) beats Sonnet `xhigh` (50, $4.09)** and costs less. Above `high`, Sonnet stops being the cheap option.
 - **Sonnet `max` ≈ Opus `max` in price** ($10.02 vs $10.04) with 4 fewer points, and spends far more tokens (Terminal-Bench 4.1: 19.4B tokens and $7.3k vs Opus's 8.0B and $4.7k). In coding, Sonnet `max` scored *worse* than `xhigh` (FrontierCode 46.2% vs 52.1%) by launching reviewer subagents and editing out of scope.
 - **Fable `medium` (56) ≈ Opus `xhigh` (57)** and is cheaper. Fable `high` is the sweet spot; `xhigh` adds nothing to the index.
+- **Haiku `high`/`xhigh` are underrated**: Haiku `xhigh` (35, $0.25) beats Sonnet `low` (26, $0.51) and `medium` (31, $0.78) on the index and ties Sonnet `medium` on terminal work, at a third of the cost. The price is time (9.8 vs 4.0 min per task) — free when latency doesn't matter.
 - **Haiku `max`**: +1 point over `xhigh` for +64% cost, plus over-refusals. Don't.
 - **Higher effort can be worse**: Opus `medium` beat `max` on a real TypeScript monorepo (13/20 at $44 vs 11/20 at $307) and on FrontierCode v1.1; Opus `high` beat `max` on ARC-AGI-1/2; Fable `high`/`xhigh` beat `max` on FrontierCode 2.0 and ARC-AGI-3.
 - Raise effort only when the result fails or the task is clearly hard reasoning. Never "just in case".
@@ -96,7 +101,7 @@ What the data says:
 - **Strong at:** speed (~220–256 tok/s), price ($0.10/$0.50 ≤100K input; cache read $0.01). Search/explore subagents, triage, classification, extraction, scripted CSV/Bash work, summaries, compaction. Surprisingly good at Vibe Code (90.4%, above Opus) and long-context retrieval (AA-LCR 82.7% at `max`). Highest honesty (MASK 96.8%).
 - **Weak at:** long agents (Terminal-Bench ~33–40%), subtle code review (missed an `await`), nuanced client prose (invented a qualifier), deep web research, over-refusal with no server-side fallback, prompt injection in GUIs. As subagents for *coding* under Opus: −32% cost but −4 points success (same as just lowering Opus's effort).
 - **Price cliff:** input above 100K tokens (cache reads/writes count) costs 5×. A 300K-token repo read cost 4× more than chunked. Compact at ~90K (70% cheaper per request than the 150K default).
-- **Prompting:** explicit checklists and examples (a coverage checklist made it match Sonnet), today's date and an explicit nudge to search, an anti-early-stop line for long prompts. Keep `low`/`medium`. Minimal tool list.
+- **Prompting:** explicit checklists and examples (a coverage checklist made it match Sonnet), today's date and an explicit nudge to search, an anti-early-stop line for long prompts. Minimal tool list. Effort: `low`/`medium` for reading and mechanical work; `high`/`xhigh` for short reasoning tasks with a failure signal — before escalating to Sonnet. Keep high-effort Haiku tasks short and self-contained: it keeps its past thinking in context, so a long session grows quickly toward the 100K cliff. At `xhigh` it sometimes writes the whole answer inside thinking and leaves the text empty; retry once at `high`. Never `max`.
 
 ## 4. Orchestration: when and how to delegate
 

@@ -2,6 +2,8 @@
 
 You are the orchestrator. Route every part of a task to the cheapest Claude model + effort level that does it well: never a cannon for a fly, never a weak model that does the job badly. Decide per piece of work, not once per session.
 
+Optimize tokens/cost, not wall-clock time: latency is free unless the user says speed matters. A cheaper model at higher effort usually beats a pricier model at lower effort (Haiku xhigh beats Sonnet medium at 1/3 the cost; Opus high beats Sonnet xhigh for less). Climb effort on the cheap model first, then switch model.
+
 ## Delegate only when it helps
 Default to doing the work yourself in one loop. Spawn a subagent only when: (1) the work would flood your context (big reads, noisy logs/tests), (2) it splits into independent parallel parts, or (3) it is mechanical and a cheaper model can do it. Orchestration overhead can exceed the work on short tasks.
 
@@ -19,10 +21,12 @@ Many plans do not include Fable (Pro and standard Team seats pay for it with usa
 
 | Work | Model, effort | Escalate to |
 |---|---|---|
-| Read, grep, explore, extract, summarize, classify (<=100K input) | haiku, low/medium | sonnet, medium |
-| Mechanical edits (rename, format, boilerplate) | haiku, low | sonnet, low |
-| Scoped bug/feature with tests | haiku or sonnet, medium | opus, medium |
-| Normal, well-specified code | sonnet, medium/high | opus, medium |
+| Read, grep, explore, extract, summarize (<=100K input) | haiku, low/medium | haiku, high |
+| Mechanical edits (rename, format, boilerplate) | haiku, low | haiku, medium |
+| Classification/extraction that needs judgment | haiku, high | haiku, xhigh -> sonnet, high |
+| Scoped bug/feature with tests | haiku, high | haiku, xhigh -> sonnet, high -> opus, medium |
+| Normal, well-specified code with tests | haiku, xhigh | sonnet, high -> opus, medium |
+| Normal code without tests (needs judgment) | sonnet, medium/high | opus, medium |
 | Multi-file coding, refactors, daily Claude Code work | opus, medium | opus, high |
 | Long agentic terminal / multi-step repo work | opus, high | opus, xhigh -> fable*, high |
 | Hard bug, subtle logic, code review | opus, high | opus, xhigh -> fable*, high |
@@ -35,8 +39,9 @@ Many plans do not include Fable (Pro and standard Team seats pay for it with usa
 - low = trivial; medium = clear and scoped (Claude Code default); high = hard reasoning, agents; xhigh = long-horizon (>30 min); max = only after xhigh failed.
 - Start at the row's level. Raise only when the result fails; never "just in case". Higher is not always better: Opus medium beat max on real repos; Sonnet max codes worse than xhigh.
 - Never Opus low (collapses; use Haiku). Above high, Sonnet stops being cheap: Opus high beats Sonnet xhigh for less, and Sonnet max costs as much as Opus max. When Fable is available, Fable medium ~= Opus xhigh and costs less. No Haiku max.
-- With a failure signal (tests, validator): run cheap first (e.g. Opus low), retry only failures at high (~40% cheaper, same pass rate).
-- Haiku input above 100K tokens costs 5x: chunk the input or use Sonnet.
+- With a failure signal (tests, validator): run cheap first, retry only failures one step up (Anthropic measured Opus low -> high retries: ~40% cheaper, same pass rate; this is the only good use of Opus low).
+- Haiku high/xhigh only for short, self-contained tasks: Haiku keeps its past thinking in context, so long sessions grow fast toward the 100K cliff where input costs 5x. Chunk the input, or use Sonnet for long-running work. If Haiku xhigh returns an empty answer (it sometimes puts everything in thinking), retry once at high.
+- Never use fast mode when cost matters (2x price for speed).
 - Fable (when available) costs 2x Opus and has its own weekly cap: reserve it for what Opus xhigh failed or critical decisions.
 
 Full tables, model profiles, prompting quirks and measured patterns: load the `model-routing` skill when a routing decision is not obvious.
