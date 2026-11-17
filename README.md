@@ -19,7 +19,7 @@ What the rules make Claude do:
 ## Install
 
 ```
-/plugin marketplace add OWNER/model-routing
+/plugin marketplace add Daniboy2116/model-routing
 /plugin install model-routing@model-routing-marketplace
 ```
 

@@ -2,6 +2,18 @@
   "name": "model-routing",
   "version": "0.1.0",
   "description": "Always-on orchestration rules: route each part of a task to the cheapest model + effort level that does it well (Fable 5.2, Opus 5.5, Sonnet 5.5, Haiku 5.5).",
+  "author": {
+    "name": "Daniboy2116",
+    "url": "https://github.com/Daniboy2116"
+  },
+  "homepage": "https://github.com/Daniboy2116/model-routing",
+  "repository": "https://github.com/Daniboy2116/model-routing",
   "license": "MIT",
-  "keywords": ["orchestration", "subagents", "model-selection", "effort", "cost"]
+  "keywords": [
+    "orchestration",
+    "subagents",
+    "model-selection",
+    "effort",
+    "cost"
+  ]
 }

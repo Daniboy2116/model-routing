@@ -1,6 +1,6 @@
 {
   "name": "model-routing-marketplace",
-  "owner": { "name": "OWNER_NAME" },
+  "owner": { "name": "Daniboy2116" },
   "description": "Always-on model and effort routing rules for Claude Code orchestration.",
   "plugins": [
     {
