@@ -1,0 +1,12 @@
+{
+  "name": "model-routing-marketplace",
+  "owner": { "name": "OWNER_NAME" },
+  "description": "Always-on model and effort routing rules for Claude Code orchestration.",
+  "plugins": [
+    {
+      "name": "model-routing",
+      "source": "./plugins/model-routing",
+      "description": "Always-on orchestration rules: route each part of a task to the cheapest model + effort level that does it well."
+    }
+  ]
+}
