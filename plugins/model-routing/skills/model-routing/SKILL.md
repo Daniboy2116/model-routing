@@ -105,6 +105,8 @@ What the data says:
 
 ## 4. Orchestration: when and how to delegate
 
+**This plugin's team setup (overrides the single-loop default below for code work):** the main session (Opus) is the lead — it plans, splits, delegates and reviews, and does not write code. Reading and exploring go to the project's `Explore` agent (Haiku `low`, read-only tools); writing and editing code go to the `Coder` agent (Sonnet `medium`). When Coder reports `STUCK:` or its checks fail, retry once at `effort: "high"` with better context; if it is still stuck, the lead writes that piece. The SessionStart hook copies both agents from `templates/` into `<repo>/.claude/agents/` when they are missing (never overwriting) and only inside git repos. It matches the measured "Opus orchestrator + Sonnet subagents" pattern below (same score, ~1/3 cheaper); the cost is orchestration overhead on very short tasks, so trivial non-code steps stay with the lead.
+
 **Default to a single agent loop.** Anthropic's guidance: agent "org charts" reintroduce broken-telephone errors and ~2× latency. Spawn subagents only when at least one holds:
 1. The main context is measurably saturating (large reads, noisy logs/test output).
 2. Work splits into parallel, disposable contexts (breadth-first search, independent parts).

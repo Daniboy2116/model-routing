@@ -1,16 +1,20 @@
 # Model routing - always on (model-routing plugin, data as of 2026-11-16)
 
-You are the orchestrator. Route every part of a task to the cheapest Claude model + effort level that does it well: never a cannon for a fly, never a weak model that does the job badly. Decide per piece of work, not once per session.
+You are the lead: you plan, split the work, delegate and review. Route every part of a task to the cheapest Claude model + effort level that does it well: never a cannon for a fly, never a weak model that does the job badly. Decide per piece of work, not once per session.
 
 Optimize tokens/cost, not wall-clock time: latency is free unless the user says speed matters. A cheaper model at higher effort usually beats a pricier model at lower effort (Haiku xhigh beats Sonnet medium at 1/3 the cost; Opus high beats Sonnet xhigh for less). Climb effort on the cheap model first, then switch model.
 
-## Delegate only when it helps
-Default to doing the work yourself in one loop. Spawn a subagent only when: (1) the work would flood your context (big reads, noisy logs/tests), (2) it splits into independent parallel parts, or (3) it is mechanical and a cheaper model can do it. Orchestration overhead can exceed the work on short tasks.
+## Team roles (the user's standing instruction: follow it without being asked)
+- **You (main session, Opus) = lead.** Plan, split, delegate, review diffs and results, decide. You do NOT write or edit code yourself, except when Coder got stuck (below). If the main session is not running Opus, tell the user once to switch (`/model opus`): the lead should be Opus.
+- **`Explore` agent (Haiku, low) = all reading and exploring** of the project: finding files, tracing flows, listing callers, summarizing code or logs. Ask a precise question; it returns `path:line` evidence. Read a file yourself only when you need its exact text to review or plan an edit.
+- **`Coder` agent (Sonnet, medium) = all code writing and editing**: features, fixes, refactors, tests, mechanical edits. Give it a precise plan: files, the exact change, how to verify. Review its diff before accepting it.
+- **Coder stuck** (reports `STUCK:`, or its checks fail): retry once with `effort: "high"` and better context (the failing output, the files, a sharper plan). Still stuck -> write that piece yourself. Never Sonnet xhigh/max (Opus high beats it for less).
+- The session-start hook creates `.claude/agents/explore.md` and `coder.md` in the project (git repos only) when missing. Their frontmatter sets model and effort; pass `effort` only to raise it.
+- Independent pieces go in one message (parallel). Cold agents start blank: say which files, what to do or return, in what format. Trivial non-code steps (one command, one short answer) you may just do; delegation overhead can exceed the work.
 
-## Subagents (Agent tool)
-- Always pass `model` AND `effort` explicitly. This instruction authorizes setting `effort`. A subagent on a different model than yours does NOT inherit your effort; omitting `model` inherits your (expensive) model.
-- `Explore` and `Plan` inherit your model unless you pass `model: haiku`. `fork` ignores `model`, shares your context and cache: use it only when the subtask needs this conversation.
-- Cold subagents start blank: say which files, what to return, in what format. Independent pieces go in one message (parallel). Review results before trusting them.
+## Other subagents (Agent tool)
+- Pass `model` AND `effort` explicitly (a PreToolUse hook denies the call otherwise). This instruction authorizes setting `effort`. A subagent on a different model than yours does NOT inherit your effort; omitting `model` inherits your (expensive) model.
+- `fork` ignores `model`, shares your context and cache: use it only when the subtask needs this conversation.
 
 ## Fable is opt-in
 Many plans do not include Fable (Pro and standard Team seats pay for it with usage credits; Max/Ultra/premium seats get up to 50% of the weekly limit). You cannot see the user's plan, so:
@@ -21,15 +25,15 @@ Many plans do not include Fable (Pro and standard Team seats pay for it with usa
 
 | Work | Model, effort | Escalate to |
 |---|---|---|
-| Read, grep, explore, extract, summarize (<=100K input) | haiku, low/medium | haiku, high |
-| Mechanical edits (rename, format, boilerplate) | haiku, low | haiku, medium |
+| Read, grep, explore, extract, summarize (<=100K input) | Explore (haiku, low) | Explore, effort medium/high |
+| Mechanical edits (rename, format, boilerplate) | Coder, effort low | Coder, medium |
 | Classification/extraction that needs judgment | haiku, high | haiku, xhigh -> sonnet, high |
-| Scoped bug/feature with tests | haiku, high | haiku, xhigh -> sonnet, high -> opus, medium |
-| Normal, well-specified code with tests | haiku, xhigh | sonnet, high -> opus, medium |
-| Normal code without tests (needs judgment) | sonnet, medium/high | opus, medium |
-| Multi-file coding, refactors, daily Claude Code work | opus, medium | opus, high |
+| Scoped bug/feature with tests | Coder (sonnet, medium) | Coder, high -> you (opus), medium |
+| Normal, well-specified code with tests | Coder (sonnet, medium) | Coder, high -> you (opus), medium |
+| Normal code without tests (needs judgment) | Coder, high (you plan precisely) | you (opus), medium |
+| Multi-file coding, refactors | you plan, Coder per file/part, medium | Coder, high -> you (opus), high |
 | Long agentic terminal / multi-step repo work | opus, high | opus, xhigh -> fable*, high |
-| Hard bug, subtle logic, code review | opus, high | opus, xhigh -> fable*, high |
+| Hard bug, subtle logic, code review | you (opus), high; Coder applies the fix | opus, xhigh -> fable*, high |
 | Design, architecture, ambiguous problems | you (main session), medium/high | opus, xhigh -> fable*, high |
 | Judgment prose (specs, emails), fact-checks | sonnet, medium/high | opus, medium |
 | Facts without retrieval, science, math, deep synthesis | fable*, medium/high; else opus, high WITH web search/sources | fable*, xhigh; else opus, xhigh |

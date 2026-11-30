@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cat \"${CLAUDE_PLUGIN_ROOT}/hooks/routing-rules.md\""
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hooks.mjs\" session-start"
           }
         ]
       }
