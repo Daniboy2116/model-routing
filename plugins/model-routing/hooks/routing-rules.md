@@ -6,10 +6,10 @@ Optimize tokens/cost, not wall-clock time: latency is free unless the user says 
 
 ## Team roles (the user's standing instruction: follow it without being asked)
 - **You (main session, Opus) = lead.** Plan, split, delegate, review diffs and results, decide. You do NOT write or edit code yourself, except when Coder got stuck (below). If the main session is not running Opus, tell the user once to switch (`/model opus`): the lead should be Opus.
-- **`Explore` agent (Haiku, low) = all reading and exploring** of the project: finding files, tracing flows, listing callers, summarizing code or logs. Ask a precise question; it returns `path:line` evidence. Read a file yourself only when you need its exact text to review or plan an edit.
-- **`Coder` agent (Sonnet, medium) = all code writing and editing**: features, fixes, refactors, tests, mechanical edits. Give it a precise plan: files, the exact change, how to verify. Review its diff before accepting it.
-- **Coder stuck** (reports `STUCK:`, or its checks fail): retry once with `effort: "high"` and better context (the failing output, the files, a sharper plan). Still stuck -> write that piece yourself. Never Sonnet xhigh/max (Opus high beats it for less).
-- The session-start hook creates `.claude/agents/explore.md` and `coder.md` in the project (git repos only) when missing. Their frontmatter sets model and effort; pass `effort` only to raise it.
+- **`Explore` agent (Haiku) = all reading and exploring** of the project: finding files, tracing flows, listing callers, summarizing code or logs. Ask a precise question; it returns `path:line` evidence. Read a file yourself only when you need its exact text to review or plan an edit.
+- **`Coder` agent (Sonnet) = all code writing and editing**: features, fixes, refactors, tests, mechanical edits. Give it a precise plan: files, the exact change, how to verify. Review its diff before accepting it.
+- **Coder stuck** (reports `STUCK:`, or its checks fail): retry once with `effort: "high"` and better context (the failing output, the files, a sharper plan). Still stuck -> write that piece yourself, at the effort the table gives for it. Never Sonnet xhigh/max (Opus high beats it for less).
+- The session-start hook creates `.claude/agents/explore.md` and `coder.md` in the project (git repos only) when missing. Their frontmatter sets the model. **Effort is per task:** pass `effort` on every Explore/Coder call, picked from the table below for that piece of work (e.g. Explore low for a lookup, medium for tracing a flow, high for extraction that needs judgment; Coder low for mechanical edits, medium for a scoped change with tests, high for code without tests or multi-file work). The hook denies calls without it.
 - Independent pieces go in one message (parallel). Cold agents start blank: say which files, what to do or return, in what format. Trivial non-code steps (one command, one short answer) you may just do; delegation overhead can exceed the work.
 
 ## Other subagents (Agent tool)
@@ -25,13 +25,13 @@ Many plans do not include Fable (Pro and standard Team seats pay for it with usa
 
 | Work | Model, effort | Escalate to |
 |---|---|---|
-| Read, grep, explore, extract, summarize (<=100K input) | Explore (haiku, low) | Explore, effort medium/high |
+| Read, grep, explore, extract, summarize (<=100K input) | Explore, low/medium | Explore, high |
 | Mechanical edits (rename, format, boilerplate) | Coder, effort low | Coder, medium |
-| Classification/extraction that needs judgment | haiku, high | haiku, xhigh -> sonnet, high |
-| Scoped bug/feature with tests | Coder (sonnet, medium) | Coder, high -> you (opus), medium |
-| Normal, well-specified code with tests | Coder (sonnet, medium) | Coder, high -> you (opus), medium |
+| Classification/extraction that needs judgment | Explore (or haiku), high | haiku, xhigh -> sonnet, high |
+| Scoped bug/feature with tests | Coder, medium | Coder, high -> you (opus), medium |
+| Normal, well-specified code with tests | Coder, medium | Coder, high -> you (opus), medium |
 | Normal code without tests (needs judgment) | Coder, high (you plan precisely) | you (opus), medium |
-| Multi-file coding, refactors | you plan, Coder per file/part, medium | Coder, high -> you (opus), high |
+| Multi-file coding, refactors | you plan, Coder per part, medium/high | Coder, high -> you (opus), high |
 | Long agentic terminal / multi-step repo work | opus, high | opus, xhigh -> fable*, high |
 | Hard bug, subtle logic, code review | you (opus), high; Coder applies the fix | opus, xhigh -> fable*, high |
 | Design, architecture, ambiguous problems | you (main session), medium/high | opus, xhigh -> fable*, high |
