@@ -6,10 +6,10 @@ Covers Claude Fable 5.2, Opus 5.5, Sonnet 5.5 and Haiku 5.5, with all five effor
 
 ## How it works
 
-- **Team roles** - the main session (Opus) leads: it plans, delegates and reviews, and does not write code. The `Explore` agent (Haiku) does all reading and exploring; the `Coder` agent (Sonnet) writes all code. The lead writes code only when Coder is stuck even at high effort.
+- **Team roles** - the main session (Opus) leads: it plans, delegates and reviews, and does not write code. The `Explore` agent (Haiku) does all reading and exploring; the `Coder` agent writes all code, on Haiku (`high`/`xhigh`) for scoped code with tests and on Sonnet for code that needs judgment. Model and effort are picked per task from the routing table; on failure it climbs one step at a time (Haiku high -> xhigh -> Sonnet high), and the lead writes the code only after that.
 - **SessionStart hook** - creates the missing `Explore` and `Coder` agents in `<repo>/.claude/agents/` (git repos only, never overwriting yours; templates in `plugins/model-routing/templates/`) and injects a short set of routing rules (~3.3K characters, under 1K tokens) at session start, and again after `/clear` and compaction, so Claude never loses them.
 - **UserPromptSubmit hook** - a short reminder every turn (rules fade in long sessions). A message containing `/model-routing` anywhere loads the skill: plugin skills are namespaced (`/model-routing:model-routing`), so the bare form would otherwise arrive as plain text.
-- **PreToolUse hook on Agent** - denies any subagent call without both `model` and `effort` (except `fork`, which ignores `model`, and the team agents, which only need `effort` because their frontmatter sets the model), so subagents never silently inherit the session's expensive model.
+- **PreToolUse hook on Agent** - denies any subagent call without both `model` and `effort` (except `fork`, which ignores `model`, and `Explore`, which only needs `effort` because its frontmatter pins Haiku), so subagents never silently inherit the session's expensive model.
 - **`model-routing` skill** - the full reference: per-effort quality/cost/speed tables, model profiles (strengths, weaknesses, prompting quirks), measured orchestration patterns, Claude Code mechanics and cost traps. Claude loads it only when a routing decision isn't obvious.
 
 What the rules make Claude do:

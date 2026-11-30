@@ -53,7 +53,7 @@ function promptReminder() {
     console.log(`The user invoked /model-routing. Before anything else, invoke the \`model-routing:model-routing\` skill with the Skill tool (if that fails, Read ${skillPath} in full) and apply it to this request: ${rest || '(no arguments: apply the routing rules to the current work)'}`);
     return;
   }
-  console.log(`model-routing (always on, the user should never have to ask): you are the lead - plan, split, delegate and review. Reading/exploring the project goes to the \`Explore\` agent (Haiku); writing or editing code goes to the \`Coder\` agent (Sonnet); you write code yourself only after Coder reported STUCK at high effort. Every Agent call (Explore and Coder too) passes \`effort\` chosen for that task from the routing table (low trivial, medium clear and scoped, high hard or needs judgment); other agents also pass \`model\`. When a routing choice is not obvious, invoke the \`model-routing:model-routing\` skill (if unavailable, Read ${skillPath}).`);
+  console.log(`model-routing (always on, the user should never have to ask): you are the lead - plan, split, delegate and review. Reading/exploring the project goes to the \`Explore\` agent (Haiku); writing or editing code goes to the \`Coder\` agent with \`model\` haiku or sonnet per the routing table (Haiku high/xhigh for scoped code with tests, Sonnet for code needing judgment); on failure climb one step (haiku high -> xhigh -> sonnet high -> you write it). Every Agent call passes \`effort\` chosen for that task; every call except Explore also passes \`model\`. When a routing choice is not obvious, invoke the \`model-routing:model-routing\` skill (if unavailable, Read ${skillPath}).`);
 }
 
 // PreToolUse on Agent/Task: deny calls that omit model or effort (they would inherit the expensive session model / default effort).
@@ -63,15 +63,15 @@ function preToolGate() {
   if (!ti) return; // unreadable input: fail open rather than block every Agent call
   const type = ti.subagent_type || '';
   if (type === 'fork' || /^claude-security:/.test(type)) return; // fork ignores model; claude-security agents are plugin-internal
-  // Team agents carry the model in their frontmatter (only if the project file exists, else built-in Explore inherits your model);
-  // effort is still required: it must fit each task, not the frontmatter default.
-  const root = TEAM[type] && projectRoot(input.cwd);
-  const teamFile = root && fs.existsSync(path.join(root, '.claude', 'agents', TEAM[type]));
-  const missing = (teamFile ? ['effort'] : ['model', 'effort']).filter((k) => !ti[k]);
+  // Explore's frontmatter pins Haiku (only if the project file exists, else built-in Explore inherits your model), so it needs just effort.
+  // Coder runs on haiku or sonnet depending on the task, so it needs both, like any other agent.
+  const root = type === 'Explore' && projectRoot(input.cwd);
+  const exploreFile = root && fs.existsSync(path.join(root, '.claude', 'agents', TEAM.Explore));
+  const missing = (exploreFile ? ['effort'] : ['model', 'effort']).filter((k) => !ti[k]);
   if (!missing.length) return;
   const reason = `model-routing: this Agent call is missing ${missing.map((k) => `\`${k}\``).join(' and ')}. `
     + `Without them the subagent inherits the session's (expensive) model and default effort. `
-    + `Retry the same call with it set for THIS task, picked from the routing table (e.g. read/grep/explore -> model "haiku", effort "low"; writing code -> model "sonnet", effort "medium"). `
+    + `Retry the same call with it set for THIS task, picked from the routing table (e.g. Explore lookup -> effort "low"; Coder on scoped code with tests -> model "haiku", effort "high" or "xhigh"; Coder on code without tests -> model "sonnet", effort "medium"/"high"). `
     + `If unsure, invoke the \`model-routing:model-routing\` skill (or Read ${skillPath}).`;
   console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason } }));
 }
