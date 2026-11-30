@@ -53,7 +53,8 @@ function promptReminder() {
     console.log(`The user invoked /model-routing. Before anything else, invoke the \`model-routing:model-routing\` skill with the Skill tool (if that fails, Read ${skillPath} in full) and apply it to this request: ${rest || '(no arguments: apply the routing rules to the current work)'}`);
     return;
   }
-  console.log(`model-routing (always on, the user should never have to ask): you are the lead - plan, split, delegate and review. Reading/exploring the project goes to the \`Explore\` agent (Haiku); writing or editing code goes to the \`Coder\` agent with \`model\` haiku or sonnet per the routing table (Haiku high/xhigh for scoped code with tests, Sonnet for code needing judgment); on failure climb one step (haiku high -> xhigh -> sonnet high -> Coder opus). Announce any Opus subagent (Coder opus, or Plan opus for a self-contained hard design) in one line first. When YOU need more reasoning, suggest \`/effort high\` or \`ultrathink\` to the user, and \`/effort medium\` after. Every Agent call passes \`effort\` chosen for that task; every call except Explore also passes \`model\`. When a routing choice is not obvious, invoke the \`model-routing:model-routing\` skill (if unavailable, Read ${skillPath}).`);
+  // Kept short: it is added to the history on every turn; the full rules come from SessionStart.
+  console.log(`model-routing (always on): you lead (plan, delegate, review). Reading -> \`Explore\`; code -> \`Coder\` with model+effort from the routing table, climbing one step on failure; Opus subagents announced first. Short briefs with path:line refs, never paste chat/files. Need more reasoning: suggest \`ultrathink\`. Unsure: \`model-routing:model-routing\` skill (or Read ${skillPath}).`);
 }
 
 // PreToolUse on Agent/Task: deny calls that omit model or effort (they would inherit the expensive session model / default effort).
