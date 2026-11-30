@@ -7,7 +7,7 @@ Covers Claude Fable 5.2, Opus 5.5, Sonnet 5.5 and Haiku 5.5, with all five effor
 ## How it works
 
 - **SessionStart hook** - injects a short set of routing rules (~3.3K characters, under 1K tokens) at session start, and again after `/clear` and compaction, so Claude never loses them.
-- **UserPromptSubmit hook** - a short reminder every turn (rules fade in long sessions). A message starting with `/model-routing` loads the skill: plugin skills are namespaced (`/model-routing:model-routing`), so the bare form would otherwise arrive as plain text.
+- **UserPromptSubmit hook** - a short reminder every turn (rules fade in long sessions). A message containing `/model-routing` anywhere loads the skill: plugin skills are namespaced (`/model-routing:model-routing`), so the bare form would otherwise arrive as plain text.
 - **PreToolUse hook on Agent** - denies any subagent call without both `model` and `effort` (except `fork`, which ignores `model`), so subagents never silently inherit the session's expensive model.
 - **`model-routing` skill** - the full reference: per-effort quality/cost/speed tables, model profiles (strengths, weaknesses, prompting quirks), measured orchestration patterns, Claude Code mechanics and cost traps. Claude loads it only when a routing decision isn't obvious.
 

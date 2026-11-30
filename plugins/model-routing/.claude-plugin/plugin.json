@@ -1,6 +1,6 @@
 {
   "name": "model-routing",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Always-on orchestration rules: route each part of a task to the cheapest model + effort level that does it well (Fable 5.2, Opus 5.5, Sonnet 5.5, Haiku 5.5).",
   "author": {
     "name": "Daniboy2116",

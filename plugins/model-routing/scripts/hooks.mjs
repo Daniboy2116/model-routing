@@ -15,9 +15,11 @@ function readHookInput() {
 // The SessionStart rules fade in long sessions, so every other turn gets a short reminder (~60 tokens).
 function promptReminder() {
   const prompt = (readHookInput().prompt || '').trim();
-  const m = prompt.match(/^\/model-routing(?::model-routing)?\b([\s\S]*)$/i);
-  if (m) {
-    console.log(`The user invoked /model-routing. Before anything else, invoke the \`model-routing:model-routing\` skill with the Skill tool (if that fails, Read ${skillPath} in full) and apply it to this request: ${m[1].trim() || '(no arguments: apply the routing rules to the current work)'}`);
+  // Anywhere in the message (the user often appends it at the end); (^|\s) skips paths like plugins/model-routing.
+  const re = /(^|\s)\/model-routing(?::model-routing)?(?![\w-])/gi;
+  if (re.test(prompt)) {
+    const rest = prompt.replace(re, '$1').trim();
+    console.log(`The user invoked /model-routing. Before anything else, invoke the \`model-routing:model-routing\` skill with the Skill tool (if that fails, Read ${skillPath} in full) and apply it to this request: ${rest || '(no arguments: apply the routing rules to the current work)'}`);
     return;
   }
   console.log(`model-routing (always on, the user should never have to ask): route each piece of this request to the cheapest Claude model + effort that does it well, per the routing rules injected at session start. Every Agent call must pass both \`model\` and \`effort\`. When a routing choice is not obvious, invoke the \`model-routing:model-routing\` skill (if unavailable, Read ${skillPath}).`);
